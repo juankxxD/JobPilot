@@ -60,9 +60,13 @@ class DriveClient(Protocol):
 
 
 def _load_service_account_info(value: str) -> Mapping[str, object]:
-    """Accept either a path to a JSON key file or inline JSON (matches checks)."""
-    candidate = Path(value)
-    raw = candidate.read_text(encoding="utf-8") if candidate.exists() else value
+    """Accept either a path to a JSON key file or inline JSON.
+
+    Inline JSON is recognized by its leading brace and never probed as a path: on
+    Linux, ``Path.exists`` raises ``OSError`` (ENAMETOOLONG) for a string that long.
+    """
+    inline = value.lstrip().startswith("{")
+    raw = value if inline else Path(value).read_text(encoding="utf-8")
     data: dict[str, object] = json.loads(raw)
     return data
 

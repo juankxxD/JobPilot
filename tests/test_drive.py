@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import errno
+import json
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +11,23 @@ import pytest
 
 from jobpilot.config import Settings
 from jobpilot.models import StoredFile
-from jobpilot.storage.drive import DriveFileStorage
+from jobpilot.storage.drive import DriveFileStorage, _load_service_account_info
+
+
+def test_service_account_info_accepts_path_and_inline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw = json.dumps({"type": "service_account", "private_key": "x" * 2000})
+    key_file = tmp_path / "key.json"
+    key_file.write_text(raw, encoding="utf-8")
+    assert _load_service_account_info(str(key_file)) == json.loads(raw)
+
+    def too_long(*_args: Any, **_kwargs: Any) -> bool:
+        raise OSError(errno.ENAMETOOLONG, "File name too long")
+
+    # Linux raises for inline JSON probed as a path, so it must never be probed.
+    monkeypatch.setattr(Path, "exists", too_long)
+    assert _load_service_account_info(raw) == json.loads(raw)
 
 
 class _FakeCreate:

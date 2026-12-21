@@ -278,8 +278,8 @@ cp profile.example.yaml profile.yaml    # o usa `jobpilot import-cv tu_cv.pdf`
 
 Dependencias de sistema para WeasyPrint (generación de PDF):
 
-- macOS: `brew install pango cairo gdk-pixbuf libffi`
-- Debian/Ubuntu: `apt-get install libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 libffi-dev`
+- macOS: `brew install pango cairo libffi`
+- Debian/Ubuntu: `apt-get install libpango-1.0-0 libpangocairo-1.0-0 libffi-dev`
 
 ### Comandos
 
@@ -368,7 +368,7 @@ corre solo por GitHub Actions.
   - [ ] Ajusta `MIN_SCORE` y los pesos de `scoring` en `config.yaml` a tu gusto.
 - **Fase 4 — Documentos**
   - [ ] Librerías nativas de WeasyPrint instaladas (ver "Puesta en marcha").
-  - [ ] Cuenta de servicio de Google: `GOOGLE_SERVICE_ACCOUNT_JSON` y `DRIVE_FOLDER_ID`.
+  - [ ] Google Drive (OAuth): `DRIVE_FOLDER_ID`, `GOOGLE_OAUTH_CLIENT_ID/SECRET` y `DRIVE_REFRESH_TOKEN` (con `jobpilot auth-drive`).
   - [ ] Carpeta de Drive compartida con el correo de la cuenta de servicio.
 - **Fase 5 — Telegram**
   - [ ] Bot creado con @BotFather: `TELEGRAM_BOT_TOKEN`.
