@@ -312,5 +312,5 @@ class DriveFileStorage:
             name=str(created.get("name", name)),
             web_view_link=str(created["webViewLink"]),
         )
-        log.info("drive_upload_done", name=stored.name, file_id=stored.file_id)
+        log.info("drive_upload_done")
         return stored

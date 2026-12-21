@@ -345,8 +345,6 @@ def generate_documents(
         "documents_generated",
         job_id=job.id,
         language=language.value,
-        cv_link=cv_file.web_view_link,
-        cover_link=cover_file.web_view_link,
     )
     return GeneratedDocuments(
         selection=selection,
@@ -605,7 +603,7 @@ def propose_scored_jobs(
         if repo.recent_company_role(job.company, job.title, within_days=dedupe_days):
             repo.set_status(job.id, JobStatus.discarded)
             summary.skipped_duplicate += 1
-            log.info("proposal_skipped_duplicate", job_id=job.id, company=job.company)
+            log.info("proposal_skipped_duplicate", job_id=job.id)
             continue
 
         job_id = job.id

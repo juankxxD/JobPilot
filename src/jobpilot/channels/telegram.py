@@ -352,8 +352,8 @@ class TelegramNotifier:
         )
         data = resp.json()
         if not data.get("ok", False):
-            log.warning("telegram_document_error", filename=attachment.filename, response=data)
-            raise TelegramDeliveryError(f"Telegram sendDocument failed: {attachment.filename}")
+            log.warning("telegram_document_error", response=data)
+            raise TelegramDeliveryError("Telegram sendDocument failed")
 
     # ------------------------------ Notifier ------------------------------ #
     def send_message(
