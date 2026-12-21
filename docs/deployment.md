@@ -59,8 +59,7 @@ from `.env.example` (plus `PROFILE_YAML`); nothing secret is ever committed.
 | `DATABASE_URL` | yes | Neon Postgres connection string |
 | `TELEGRAM_BOT_TOKEN` | yes | Telegram bot token |
 | `TELEGRAM_OWNER_CHAT_ID` | yes | Your chat id (the only chat the bot answers) |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | yes | Service-account JSON for Drive uploads |
-| `DRIVE_FOLDER_ID` | yes | Target Drive folder id |
+| `DRIVE_FOLDER_ID`, `DRIVE_REFRESH_TOKEN`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | yes | Drive folder id plus user-OAuth credentials (see ADR-014) |
 | `MAIL_FROM_ADDRESS` | yes | Sender address used by the mailer |
 | `GRAPH_CLIENT_ID` / `GRAPH_REFRESH_TOKEN` | if `MAIL_PROVIDER=outlook` | Outlook via Microsoft Graph (default mailer) |
 | `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` / `GMAIL_REFRESH_TOKEN` | if `MAIL_PROVIDER=gmail` | Gmail mailer |
@@ -105,7 +104,7 @@ Nothing in the business logic assumes GitHub Actions. To run continuously on a V
    the VM's `.env` or the process manager (systemd, pm2, Docker env), and place the
    reviewed `profile.yaml` on the VM with owner-only permissions.
 5. **Install the WeasyPrint system libraries** on the VM the same way CI does
-   (`apt-get install libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0
+   (`apt-get install libpango-1.0-0 libpangocairo-1.0-0
    libffi-dev` on Debian/Ubuntu).
 
 Moving from scheduled batch runs to a continuous loop changes only *when* work is

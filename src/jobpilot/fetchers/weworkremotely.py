@@ -73,10 +73,8 @@ class WeWorkRemotelySource(JobSource):
             # No "Company: Title" split available; fall back to the raw title.
             company_name, job_title = (entry.get("author") or ""), raw_title
         link = str(entry.get("link", ""))
-        region = None
-        tags = entry.get("tags") or []
-        if tags:
-            region = str(tags[0].get("term", "")) or None
+        # ``<region>`` is who may apply ("USA Only"); the tags are job categories.
+        region = str(entry.get("region") or "").strip() or None
         return normalize(
             source=SOURCE,
             external_id=str(entry.get("id") or entry.get("guid") or link),

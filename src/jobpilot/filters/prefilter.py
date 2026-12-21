@@ -2,8 +2,9 @@
 
 A :class:`~jobpilot.models.RawJob` passes when it clears every configured rule:
 
-* country / remote — remote jobs always pass; otherwise the location must match
-  one of the configured countries (case-insensitive substring);
+* country / remote — a remote job passes unless its location restricts candidates to
+  a rejected region without also naming an accepted one; otherwise the location must
+  match one of the configured countries (case-insensitive substring);
 * required keywords — at least one must appear in the title or description;
 * excluded keywords — none may appear in the title or description;
 * accepted languages — if a language is known it must be in the accepted list;
@@ -21,6 +22,7 @@ The function is pure and performs no I/O.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from jobpilot.config import Language, PrefilterConfig
 from jobpilot.logging import get_logger
@@ -33,9 +35,27 @@ def _haystack(raw: RawJob) -> str:
     return f"{raw.title}\n{raw.description}\n{raw.location or ''}".lower()
 
 
+def _fold(text: str) -> str:
+    """Lowercase ``text`` and strip accents."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _names_region(location: str, regions: list[str]) -> bool:
+    folded = _fold(location)
+    return any(re.search(rf"(?<!\w){re.escape(_fold(r))}(?!\w)", folded) for r in regions)
+
+
+def _remote_region_ok(raw: RawJob, config: PrefilterConfig) -> bool:
+    location = raw.location or ""
+    if _names_region(location, config.remote_accepted_regions):
+        return True
+    return not _names_region(location, config.remote_rejected_regions)
+
+
 def _matches_country(raw: RawJob, config: PrefilterConfig) -> bool:
     if config.remote_ok and raw.remote:
-        return True
+        return _remote_region_ok(raw, config)
     if not config.countries:
         return True
     location = (raw.location or "").lower()

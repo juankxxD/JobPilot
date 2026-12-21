@@ -65,9 +65,15 @@ class Settings(BaseSettings):
     telegram_bot_token: str | None = None
     telegram_owner_chat_id: str | None = None
 
-    # Google Drive
+    # Google Drive. Two auth modes: a service account (no storage quota of its own,
+    # so it only works with a Shared Drive) or user OAuth (files are owned by the
+    # authorizing account). OAuth is used whenever DRIVE_REFRESH_TOKEN is set; the
+    # OAuth client defaults to the Google client configured for Gmail.
     google_service_account_json: str | None = None
     drive_folder_id: str | None = None
+    drive_refresh_token: str | None = None
+    google_oauth_client_id: str | None = None
+    google_oauth_client_secret: str | None = None
 
     # Mail provider selection
     mail_provider: MailProvider = MailProvider.outlook
@@ -92,6 +98,16 @@ class Settings(BaseSettings):
     daily_application_limit: int = 5
     default_language: Language = Language.es
 
+    @property
+    def drive_oauth_client_id(self) -> str | None:
+        """OAuth client id for Drive: the dedicated value, else the Gmail client."""
+        return self.google_oauth_client_id or self.gmail_client_id
+
+    @property
+    def drive_oauth_client_secret(self) -> str | None:
+        """OAuth client secret for Drive: the dedicated value, else the Gmail client."""
+        return self.google_oauth_client_secret or self.gmail_client_secret
+
 
 # --------------------------------------------------------------------------- #
 # AppConfig (config.yaml)
@@ -103,6 +119,11 @@ class SourceFlag(BaseModel):
 class PrefilterConfig(BaseModel):
     countries: list[str] = Field(default_factory=list)
     remote_ok: bool = True
+    # Remote offers often still restrict the candidate's region. An accepted region in
+    # the location always passes; otherwise a rejected one drops the offer. A location
+    # matching neither list is ambiguous and passes, for the owner to decide.
+    remote_accepted_regions: list[str] = Field(default_factory=list)
+    remote_rejected_regions: list[str] = Field(default_factory=list)
     required_keywords: list[str] = Field(default_factory=list)
     excluded_keywords: list[str] = Field(default_factory=list)
     accepted_languages: list[Language] = Field(default_factory=lambda: [Language.es, Language.en])
@@ -131,6 +152,8 @@ class ScoringWeights(BaseModel):
 
 class ScoringConfig(BaseModel):
     weights: ScoringWeights = Field(default_factory=ScoringWeights)
+    # Offers analysed per run (0 = no cap); the rest stay ``new`` for the next run.
+    max_jobs_per_run: int = Field(default=0, ge=0)
 
 
 class LanguageConfig(BaseModel):

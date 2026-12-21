@@ -29,6 +29,18 @@ class LlmError(RuntimeError):
     """Raised when an LLM call cannot produce valid structured output."""
 
 
+class LlmUnavailableError(LlmError):
+    """No LLM can answer right now (quota, credentials, outage); retry in a later run."""
+
+
+def _describe_error(exc: Exception) -> str:
+    """Describe a parse failure without echoing the model output (logs are public)."""
+    if isinstance(exc, ValidationError):
+        errors = exc.errors(include_input=False, include_url=False)
+        return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['type']}" for e in errors)
+    return str(exc)
+
+
 def _extract_json(text: str) -> str:
     """Best-effort extraction of a JSON object from a model response.
 
@@ -71,13 +83,14 @@ def _complete_json_with_retry[T: BaseModel](
             return _parse_into_schema(raw, schema)
         except (json.JSONDecodeError, ValidationError) as exc:
             last_error = exc
-            log.warning("llm_output_invalid", attempt=attempt, error=str(exc))
+            log.warning("llm_output_invalid", attempt=attempt, error=_describe_error(exc))
             if attempt <= max_retries:
                 current_prompt = (
                     f"{prompt}\n\nYour previous response was not valid JSON for the "
                     f"schema. Error:\n{exc}\nReturn ONLY corrected JSON."
                 )
-    raise LlmError(f"LLM did not return valid JSON for {schema.__name__}: {last_error}")
+    detail = _describe_error(last_error) if last_error is not None else "no attempts"
+    raise LlmError(f"LLM did not return valid JSON for {schema.__name__}: {detail}")
 
 
 class GroqClient:
@@ -89,7 +102,9 @@ class GroqClient:
             raise LlmError("GROQ_API_KEY is not set.")
         from groq import Groq
 
-        self._client = Groq(api_key=self._settings.groq_api_key)
+        # The SDK waits for Retry-After between attempts, which rides out the
+        # per-minute token limit of the free tier.
+        self._client = Groq(api_key=self._settings.groq_api_key, max_retries=6)
         self._model = self._settings.groq_model
 
     def _call(self, prompt: str) -> str:
@@ -171,6 +186,21 @@ def _classify_primary_failure(exc: Exception) -> str:
     return exc.__class__.__name__
 
 
+# HTTP statuses that reject this particular request, so retrying it later is useless.
+_REQUEST_REJECTED = frozenset({"api_status_400", "api_status_413", "api_status_422"})
+
+
+def _is_unavailable(reason: str) -> bool:
+    if reason in _REQUEST_REJECTED:
+        return False
+    return reason.startswith("api_status_") or reason in {
+        "rate_limit_429",
+        "quota_429",
+        "timeout",
+        "connection_error",
+    }
+
+
 class FallbackLlmClient:
     """Try the primary client; fall back to the secondary on failure.
 
@@ -192,13 +222,23 @@ class FallbackLlmClient:
             )
         except Exception as exc:  # noqa: BLE001 - fall back on any primary failure
             reason = _classify_primary_failure(exc)
+            # Provider errors can echo the prompt or the output: log only the reason.
             if self._secondary is None:
-                log.warning("llm_primary_failed_no_fallback", reason=reason, error=str(exc))
+                log.warning("llm_primary_failed_no_fallback", reason=reason)
+                if _is_unavailable(reason):
+                    raise LlmUnavailableError(f"LLM unavailable: {reason}") from exc
                 raise
-            log.warning("llm_primary_failed_falling_back", reason=reason, error=str(exc))
-            return self._secondary.complete_json(  # type: ignore[attr-defined,no-any-return]
-                prompt, schema, max_retries=max_retries
-            )
+            log.warning("llm_primary_failed_falling_back", reason=reason)
+            try:
+                return self._secondary.complete_json(  # type: ignore[attr-defined,no-any-return]
+                    prompt, schema, max_retries=max_retries
+                )
+            except Exception as fallback_exc:
+                kind = LlmUnavailableError if _is_unavailable(reason) else LlmError
+                raise kind(
+                    f"primary LLM failed ({reason}) and so did the fallback "
+                    f"({fallback_exc.__class__.__name__})"
+                ) from exc
 
 
 def build_default_client() -> FallbackLlmClient:

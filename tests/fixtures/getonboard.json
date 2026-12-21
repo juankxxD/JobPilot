@@ -1,35 +1,111 @@
 {
   "data": [
     {
-      "id": "gob-1",
-      "type": "job-posts",
+      "id": "senior-backend-engineer-java-spring-acme-latam-remote",
+      "type": "job",
       "attributes": {
         "title": "Senior Backend Engineer (Java/Spring)",
-        "public_url": "https://www.getonbrd.com/jobs/gob-1",
-        "apply_url": "https://www.getonbrd.com/jobs/gob-1/apply",
         "remote": true,
-        "modality": "fully_remote",
-        "country": "Colombia",
+        "remote_modality": "fully_remote",
+        "remote_zone": null,
+        "countries": [
+          "Remote"
+        ],
+        "lang": "en",
         "min_salary": 4000,
         "max_salary": 6000,
         "description": "We are looking for a backend engineer with Java and Spring.",
+        "modality": {
+          "data": {
+            "id": 1,
+            "type": "modality"
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": 3,
+            "type": "seniority"
+          }
+        },
+        "location_cities": {
+          "data": []
+        },
         "company": {
-          "data": { "attributes": { "name": "Acme LATAM" } }
+          "data": {
+            "id": "1",
+            "type": "company",
+            "attributes": {
+              "name": "Acme LATAM"
+            }
+          }
         }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/senior-backend-engineer-java-spring-acme-latam-remote"
       }
     },
     {
-      "id": "gob-2",
-      "type": "job-posts",
+      "id": "python-cloud-developer-nube-sas-santiago",
+      "type": "job",
       "attributes": {
         "title": "Python Cloud Developer",
-        "public_url": "https://www.getonbrd.com/jobs/gob-2",
         "remote": false,
-        "city": "Bogotá",
-        "country": "Colombia",
+        "remote_modality": "hybrid",
+        "remote_zone": null,
+        "countries": [
+          "Chile"
+        ],
+        "lang": "lang_not_specified",
+        "min_salary": null,
+        "max_salary": 3000,
         "description": "Python and AWS cloud role.",
-        "company_name": "Nube SAS"
+        "modality": {
+          "data": {
+            "id": 1,
+            "type": "modality"
+          }
+        },
+        "company": {
+          "data": {
+            "id": "2",
+            "type": "company",
+            "attributes": {
+              "name": "Nube SAS"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/python-cloud-developer-nube-sas-santiago"
+      }
+    },
+    {
+      "id": "devops-engineer-sin-links-bogota",
+      "type": "job",
+      "attributes": {
+        "title": "DevOps Engineer",
+        "remote": true,
+        "remote_modality": "remote_local",
+        "countries": [
+          "Colombia"
+        ],
+        "lang": "es",
+        "description": "Kubernetes y AWS.",
+        "company": {
+          "data": {
+            "id": "3",
+            "type": "company",
+            "attributes": {
+              "name": "Cloud Co"
+            }
+          }
+        }
       }
     }
-  ]
+  ],
+  "meta": {
+    "page": 1,
+    "per_page": 50,
+    "total_pages": 6
+  }
 }
