@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from jobpilot.config import AppConfig, Language, LanguageConfig, Settings
+from jobpilot.llm.client import LlmUnavailableError
 from jobpilot.llm.schemas import ConfirmedLanguage, ConfirmLanguage
 from jobpilot.models import (
     Job,
@@ -328,3 +329,26 @@ def test_unresolved_detection_clears_source_declared_language(
     assert stored is not None
     # The unresolved detection clears the source-declared 'es'; no silent commit.
     assert stored.language is None
+
+
+def test_unavailable_llm_keeps_jobs_new(
+    example_profile: ProfileModel, load_fixture: Fixture
+) -> None:
+    class _Unavailable:
+        calls = 0
+
+        def complete_json(self, prompt, schema, *, max_retries=1):  # type: ignore[no-untyped-def]
+            self.calls += 1
+            raise LlmUnavailableError("quota")
+
+    repo = FakeJobRepository()
+    jobs = [_persist_raw(repo, load_fixture(f"jobs_{lang}.json")) for lang in ("en", "es")]
+    llm = _Unavailable()
+
+    summary = score_new_jobs(jobs, repo, example_profile, llm, AppConfig())
+
+    assert summary.errors == 0
+    assert llm.calls == 1  # the batch stops instead of burning the quota
+    for job in jobs:
+        stored = repo.get_job(job.id)  # type: ignore[arg-type]
+        assert stored is not None and stored.status is JobStatus.new

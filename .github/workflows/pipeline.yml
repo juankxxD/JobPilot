@@ -9,6 +9,10 @@ on:
   # Manual run from the Actions tab (same job, no schedule wait).
   workflow_dispatch: {}
 
+# Read-only token: the jobs never write to the repository.
+permissions:
+  contents: read
+
 concurrency:
   # Never run two pipeline executions at once: the normal-path idempotency keys
   # (dedupe, Telegram offset, send claims) assume sequential runs.
@@ -18,8 +22,9 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install system libraries for WeasyPrint
         run: |
@@ -27,7 +32,7 @@ jobs:
           sudo apt-get install -y libpango-1.0-0 libpangocairo-1.0-0 libffi-dev
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           python-version: "3.12"
 

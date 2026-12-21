@@ -44,6 +44,7 @@ from jobpilot.documents.render import (
 from jobpilot.documents.selector import SelectionError, select_content
 from jobpilot.filters.prefilter import prefilter
 from jobpilot.language import detect_language
+from jobpilot.llm.client import LlmUnavailableError
 from jobpilot.logging import get_logger
 from jobpilot.models import (
     Application,
@@ -196,16 +197,26 @@ def score_new_jobs(
     for a proposal; one below the threshold is persisted with its analysis/score but
     moved to ``filtered_out`` (a non-continuing state), so a low-scoring job never
     reaches document generation or a Telegram proposal (R8.6/R10.7). An unrecoverable
-    LLM/validation failure marks the job ``error``. Jobs not in ``new`` are skipped
+    LLM/validation failure marks the job ``error``; an unavailable LLM (quota, outage)
+    stops the batch and leaves the remaining jobs ``new`` for the next run. Jobs not in
+    ``new`` are skipped
     so reruns are idempotent.
     """
     active_settings = settings or get_settings()
     summary = ScoreSummary()
+    cap = config.scoring.max_jobs_per_run
     for job in jobs:
         if job.id is None or job.status != JobStatus.new:
             continue
+        if cap and summary.analyzed + summary.errors >= cap:
+            log.info("scoring_run_cap_reached", cap=cap)
+            break
         try:
             analysis, score = analyze_and_score(job, profile, llm, config)
+        except LlmUnavailableError as exc:
+            # Quota or outage, not this offer's fault: keep it (and the rest) ``new``.
+            log.warning("scoring_paused_llm_unavailable", job_id=job.id, error=str(exc))
+            break
         except Exception as exc:  # noqa: BLE001 - mark job error, continue with the rest
             log.error("scoring_failed", job_id=job.id, error=str(exc))
             repo.set_status(job.id, JobStatus.error)
@@ -1041,7 +1052,7 @@ def _send_by_email(  # noqa: PLR0911 - a sequence of guarded early returns
     notifier.send_message(
         f"Postulación enviada por correo a {job.contact_email} ({job.company} — {job.title})."
     )
-    log.info("application_emailed", job_id=job_id, to=job.contact_email)
+    log.info("application_emailed", job_id=job_id)
     return True
 
 

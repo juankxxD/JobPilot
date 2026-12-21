@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from jobpilot.llm.client import (
     FallbackLlmClient,
     LlmError,
+    LlmUnavailableError,
     _complete_json_with_retry,
     _extract_json,
 )
@@ -198,3 +199,28 @@ def test_score_missing_dimensions_exhausted_falls_back() -> None:
     result = client.complete_json("p", JobScore)
     assert secondary.called is True
     assert result.dimensions.language == 10
+
+
+class _DownSecondary:
+    def complete_json(self, prompt, schema, *, max_retries=1):  # type: ignore[no-untyped-def]
+        raise ConnectionError("no local model")
+
+
+@pytest.mark.parametrize("secondary", [None, _DownSecondary()])
+def test_rate_limit_without_working_fallback_is_unavailable(secondary: object) -> None:
+    client = FallbackLlmClient(_RateLimitPrimary(), secondary)
+    with pytest.raises(LlmUnavailableError):
+        client.complete_json("p", _Schema)
+
+
+def test_rejected_request_is_not_reported_as_unavailable() -> None:
+    client = FallbackLlmClient(_Primary(), _DownSecondary())
+    with pytest.raises(LlmError) as info:
+        client.complete_json("p", _Schema)
+    assert not isinstance(info.value, LlmUnavailableError)
+
+
+def test_schema_error_does_not_echo_model_output() -> None:
+    with pytest.raises(LlmError) as info:
+        _complete_json_with_retry(lambda _p: '{"value": "PRIVATE"}', "p", _Schema, 0)
+    assert "PRIVATE" not in str(info.value)

@@ -124,3 +124,9 @@ def test_initial_fetchers_isolate_errors(source_cls: type) -> None:
 def test_weworkremotely_isolates_errors() -> None:
     source = WeWorkRemotelySource(client=RaisingClient())
     assert list(source.fetch()) == []
+
+
+def test_weworkremotely_location_is_region_not_category() -> None:
+    feed = (Path(__file__).parent / "fixtures" / "weworkremotely.rss").read_text(encoding="utf-8")
+    jobs = list(WeWorkRemotelySource()._parse(feed))
+    assert [job.location for job in jobs[:2]] == ["USA Only", None]

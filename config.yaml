@@ -16,6 +16,17 @@ prefilter:
   # An offer passes if it is remote OR its location matches one of these countries.
   countries: ["Colombia", "Remote", "LATAM"]
   remote_ok: true
+  # Remote offers can still be limited to a region. An accepted region always passes;
+  # otherwise a rejected one drops the offer. Anything else (no location, a city) is
+  # ambiguous and passes. Whole words, ignoring case and accents.
+  remote_accepted_regions:
+    ["colombia", "latam", "latin america", "latinoamerica", "south america", "sudamerica",
+     "americas", "worldwide", "anywhere", "global", "remote worldwide"]
+  remote_rejected_regions:
+    ["us", "usa", "u.s.", "united states", "canada", "north america", "northern america",
+     "uk", "united kingdom", "ireland", "europe", "eu", "european union", "emea", "germany",
+     "france", "spain", "portugal", "netherlands", "poland", "asia", "apac", "india",
+     "philippines", "oceania", "australia", "new zealand", "africa", "middle east"]
   # Offer must contain at least one required keyword and none of the excluded ones.
   required_keywords: ["java", "spring", "backend", "python", "cloud", "aws"]
   excluded_keywords: ["unpaid", "internship", "sin remuneración"]
@@ -35,6 +46,8 @@ scoring:
     language: 10
     salary_and_conditions: 10
     other: 5
+  # Groq's free tier allows few requests per day; each offer needs at least two.
+  max_jobs_per_run: 8
 
 # --- Language handling ---
 language:

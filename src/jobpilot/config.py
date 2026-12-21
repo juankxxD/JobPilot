@@ -119,6 +119,11 @@ class SourceFlag(BaseModel):
 class PrefilterConfig(BaseModel):
     countries: list[str] = Field(default_factory=list)
     remote_ok: bool = True
+    # Remote offers often still restrict the candidate's region. An accepted region in
+    # the location always passes; otherwise a rejected one drops the offer. A location
+    # matching neither list is ambiguous and passes, for the owner to decide.
+    remote_accepted_regions: list[str] = Field(default_factory=list)
+    remote_rejected_regions: list[str] = Field(default_factory=list)
     required_keywords: list[str] = Field(default_factory=list)
     excluded_keywords: list[str] = Field(default_factory=list)
     accepted_languages: list[Language] = Field(default_factory=lambda: [Language.es, Language.en])
@@ -147,6 +152,8 @@ class ScoringWeights(BaseModel):
 
 class ScoringConfig(BaseModel):
     weights: ScoringWeights = Field(default_factory=ScoringWeights)
+    # Offers analysed per run (0 = no cap); the rest stay ``new`` for the next run.
+    max_jobs_per_run: int = Field(default=0, ge=0)
 
 
 class LanguageConfig(BaseModel):

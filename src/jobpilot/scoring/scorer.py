@@ -63,6 +63,10 @@ def _score_schema_json() -> str:
     return json.dumps(JobScore.model_json_schema())
 
 
+# Long postings exceed Groq's per-minute token limit; the facts come first anyway.
+_MAX_DESCRIPTION_CHARS = 12_000
+
+
 def analyze_job(job: Job, llm: LlmClient) -> JobAnalysis:
     """Run the analysis LLM call for a single offer."""
     prompt = build_analyze_job_prompt(
@@ -71,7 +75,7 @@ def analyze_job(job: Job, llm: LlmClient) -> JobAnalysis:
         location=job.location,
         remote=job.remote,
         salary=job.salary_text,
-        description=job.description,
+        description=job.description[:_MAX_DESCRIPTION_CHARS],
         schema_json=_analysis_schema_json(),
     )
     return llm.complete_json(prompt, JobAnalysis)
